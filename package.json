@@ -1,6 +1,6 @@
 {
   "name": "@github/details-menu-element",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "A menu opened with a <details> button.",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -24,9 +24,12 @@
     "pretest": "npm run build",
     "test": "karma start test/karma.config.cjs",
     "prepublishOnly": "npm run build",
-    "postpublish": "npm publish --ignore-scripts --@github:registry='https://npm.pkg.github.com'"
+    "postpublish": "npm publish --ignore-scripts --@github:registry='https://npm.pkg.github.com'",
+    "changeset": "changeset",
+    "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts"
   },
   "devDependencies": {
+    "@changesets/cli": "^2.30.0",
     "@github/prettier-config": "0.0.4",
     "@types/node": "^22.13.10",
     "chai": "^4.3.4",

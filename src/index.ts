@@ -192,6 +192,7 @@ function shouldCommit(details: Element, event: Event) {
 
 function updateChecked(selected: Element, details: Element) {
   for (const el of details.querySelectorAll('[role="menuitemradio"], [role="menuitemcheckbox"]')) {
+    if (el.closest('details') !== details) continue
     const input = el.querySelector('input[type="radio"], input[type="checkbox"]')
     let checkState = (el === selected).toString()
     if (input instanceof HTMLInputElement) {

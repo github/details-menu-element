@@ -128,7 +128,9 @@ function closeCurrentMenu(details: Element) {
 
 function autofocus(details: Element): boolean {
   if (!details.hasAttribute('open')) return false
-  const input = details.querySelector<HTMLElement>('details-menu [autofocus]')
+  const input = Array.from(details.querySelectorAll<HTMLElement>('details-menu [autofocus]')).find(
+    candidate => candidate.closest('details') === details
+  )
   if (input) {
     input.focus()
     return true

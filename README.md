@@ -42,6 +42,8 @@ Use `data-menu-button` and `data-menu-button-text` to update the button's text o
 
 Selections update labels within their own `<details>` element and leave nested menu labels unchanged.
 
+Autofocus targets are also scoped to their own `<details>` element, so a closed submenu does not block keyboard focus in its parent.
+
 ```html
 <details>
   <summary>Preferred robot: <span data-menu-button>None</span></summary>

@@ -342,6 +342,55 @@ describe('details-menu element', function () {
       document.body.innerHTML = ''
     })
 
+    for (const tag of ['input', 'textarea', 'select', 'button']) {
+      for (const position of ['none', 'before', 'after']) {
+        it(`ignores a nested ${tag} autofocus target with parent autofocus=${position}`, function () {
+          const details = document.querySelector('details')
+          details.open = false
+          const menu = details.querySelector('details-menu')
+          const summary = details.querySelector('summary')
+          const nested = details.querySelector('.nested')
+          const nestedTarget = document.createElement(tag)
+          nestedTarget.setAttribute('autofocus', '')
+          nested.querySelector('details-menu').appendChild(nestedTarget)
+          let expected = details.querySelector('.parent-item')
+          if (position !== 'none') {
+            const target = document.createElement(tag)
+            target.setAttribute('autofocus', '')
+            if (position === 'before') {
+              menu.insertBefore(target, menu.firstChild)
+            } else {
+              menu.appendChild(target)
+            }
+            expected = target
+          }
+
+          summary.focus()
+          details.open = true
+          summary.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))
+          details.dispatchEvent(new CustomEvent('toggle'))
+
+          assert.equal(document.activeElement, expected)
+          assert.isFalse(nested.open, 'opening the parent does not open the submenu')
+        })
+      }
+
+      it(`focuses the nested ${tag} autofocus target when opening the submenu`, function () {
+        const details = document.querySelector('details')
+        const nested = details.querySelector('.nested')
+        const target = document.createElement(tag)
+        target.setAttribute('autofocus', '')
+        nested.querySelector('details-menu').appendChild(target)
+        nested.querySelector('summary').focus()
+
+        nested.open = true
+        nested.dispatchEvent(new CustomEvent('toggle'))
+
+        assert.equal(document.activeElement, target)
+        assert.isTrue(details.open, 'opening the submenu keeps its parent open')
+      })
+    }
+
     for (const open of [false, true]) {
       for (const hasParentLabel of [false, true]) {
         for (const mode of ['text', 'nested text', 'html']) {

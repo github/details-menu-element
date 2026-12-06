@@ -308,7 +308,9 @@ function close(details: Element) {
 }
 
 function updateLabel(item: Element, details: Element) {
-  const button = details.querySelector('[data-menu-button]')
+  const button = Array.from(details.querySelectorAll('[data-menu-button]')).find(
+    candidate => candidate.closest('details') === details
+  )
   if (!button) return
 
   const text = labelText(item)

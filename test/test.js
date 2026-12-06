@@ -310,7 +310,7 @@ describe('details-menu element', function () {
     })
   })
 
-  describe('nested menu checked state', function () {
+  describe('nested menu state', function () {
     beforeEach(function () {
       const container = document.createElement('div')
       container.innerHTML = `
@@ -340,6 +340,65 @@ describe('details-menu element', function () {
 
     afterEach(function () {
       document.body.innerHTML = ''
+    })
+
+    for (const open of [false, true]) {
+      for (const hasParentLabel of [false, true]) {
+        for (const mode of ['text', 'nested text', 'html']) {
+          it(`isolates ${mode} labels with nested open=${open} and parent label=${hasParentLabel}`, function () {
+            const details = document.querySelector('details')
+            const parentLabel = details.querySelector('summary')
+            const nested = details.querySelector('.nested')
+            const nestedLabel = nested.querySelector('summary')
+            nestedLabel.setAttribute('data-menu-button', '')
+            if (hasParentLabel) parentLabel.setAttribute('data-menu-button', '')
+            nested.open = open
+            const item = details.querySelector('.parent-item')
+            if (mode === 'html') {
+              item.setAttribute('data-menu-button-contents', '')
+              const content = document.createElement('strong')
+              content.textContent = 'Updated'
+              item.textContent = ''
+              item.appendChild(content)
+            } else if (mode === 'nested text') {
+              const content = document.createElement('span')
+              content.setAttribute('data-menu-button-text', '')
+              content.textContent = 'Updated'
+              item.textContent = ''
+              item.appendChild(content)
+            } else {
+              item.setAttribute('data-menu-button-text', '')
+              item.textContent = 'Updated'
+            }
+
+            item.click()
+
+            assert.equal(nestedLabel.textContent, 'Nested menu', 'a parent selection leaves the nested label alone')
+            assert.equal(parentLabel.textContent, hasParentLabel ? 'Updated' : 'Parent menu')
+            if (hasParentLabel && mode === 'html') {
+              assert.equal(parentLabel.querySelector('strong').textContent, 'Updated')
+            }
+          })
+        }
+      }
+    }
+
+    it('updates the nested label without changing a parent label', function () {
+      const details = document.querySelector('details')
+      const parentLabel = details.querySelector('summary')
+      const nested = details.querySelector('.nested')
+      nested.open = true
+      const nestedLabel = nested.querySelector('summary')
+      parentLabel.setAttribute('data-menu-button', '')
+      nestedLabel.setAttribute('data-menu-button', '')
+      const item = nested.querySelector('.nested-other')
+      item.setAttribute('data-menu-button-text', '')
+      item.textContent = 'Updated'
+
+      item.click()
+
+      assert.equal(nestedLabel.textContent, 'Updated')
+      assert.equal(parentLabel.textContent, 'Parent menu')
     })
 
     for (const open of [false, true]) {

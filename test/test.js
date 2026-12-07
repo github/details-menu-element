@@ -12,6 +12,58 @@ describe('details-menu element', function () {
     })
   })
 
+  describe('menu item visibility', function () {
+    afterEach(function () {
+      document.body.innerHTML = ''
+    })
+
+    function createMenu(mode, hiddenFirst = false) {
+      document.body.innerHTML = `
+        <details>
+          <summary>Menu</summary>
+          <details-menu>
+            <button id="first" type="button" role="menuitem">First</button>
+            <div id="wrapper"><button id="middle" type="button" role="menuitem">Middle</button></div>
+            <button id="last" type="button" role="menuitem">Last</button>
+          </details-menu>
+        </details>
+      `
+      const wrapper = document.querySelector('#wrapper')
+      if (hiddenFirst) document.querySelector('details-menu').prepend(wrapper)
+      if (mode === 'hidden ancestor') wrapper.hidden = true
+      if (mode === 'display none') wrapper.style.display = 'none'
+      if (mode === 'visibility hidden') wrapper.style.visibility = 'hidden'
+      return document.querySelector('details')
+    }
+
+    for (const mode of ['hidden ancestor', 'display none', 'visibility hidden', 'visible']) {
+      it(`focuses the first available item on opening with ${mode}`, function () {
+        const details = createMenu(mode, true)
+        const summary = details.querySelector('summary')
+        summary.focus()
+        summary.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}))
+
+        assert.isTrue(details.open)
+        assert.equal(document.activeElement.id, mode === 'visible' ? 'middle' : 'first')
+      })
+
+      for (const [key, starting, expected] of [
+        ['ArrowDown', 'first', 'last'],
+        ['ArrowUp', 'last', 'first']
+      ]) {
+        it(`navigates ${key} past ${mode} items`, function () {
+          const details = createMenu(mode)
+          details.open = true
+          const button = details.querySelector(`#${starting}`)
+          button.focus()
+          button.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}))
+
+          assert.equal(document.activeElement.id, mode === 'visible' ? 'middle' : expected)
+        })
+      }
+    }
+  })
+
   describe('after tree insertion', function () {
     beforeEach(function () {
       const container = document.createElement('div')

@@ -128,7 +128,9 @@ function closeCurrentMenu(details: Element) {
 
 function autofocus(details: Element): boolean {
   if (!details.hasAttribute('open')) return false
-  const input = details.querySelector<HTMLElement>('details-menu [autofocus]')
+  const input = Array.from(details.querySelectorAll<HTMLElement>('details-menu [autofocus]')).find(
+    candidate => candidate.closest('details') === details
+  )
   if (input) {
     input.focus()
     return true
@@ -192,6 +194,7 @@ function shouldCommit(details: Element, event: Event) {
 
 function updateChecked(selected: Element, details: Element) {
   for (const el of details.querySelectorAll('[role="menuitemradio"], [role="menuitemcheckbox"]')) {
+    if (el.closest('details') !== details) continue
     const input = el.querySelector('input[type="radio"], input[type="checkbox"]')
     let checkState = (el === selected).toString()
     if (input instanceof HTMLInputElement) {
@@ -307,7 +310,9 @@ function close(details: Element) {
 }
 
 function updateLabel(item: Element, details: Element) {
-  const button = details.querySelector('[data-menu-button]')
+  const button = Array.from(details.querySelectorAll('[data-menu-button]')).find(
+    candidate => candidate.closest('details') === details
+  )
   if (!button) return
 
   const text = labelText(item)

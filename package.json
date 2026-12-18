@@ -29,7 +29,7 @@
     "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.30.0",
+    "@changesets/cli": "^3.1.0",
     "@github/prettier-config": "0.0.4",
     "@types/node": "^22.13.10",
     "chai": "^4.3.4",

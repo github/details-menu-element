@@ -310,6 +310,216 @@ describe('details-menu element', function () {
     })
   })
 
+  describe('nested menu state', function () {
+    beforeEach(function () {
+      const container = document.createElement('div')
+      container.innerHTML = `
+        <details open>
+          <summary>Parent menu</summary>
+          <details-menu>
+            <button type="button" class="parent-item" role="menuitem">Action</button>
+            <button type="button" class="parent-radio" role="menuitemradio" aria-checked="false">Parent choice</button>
+            <button type="button" class="parent-previous" role="menuitemradio" aria-checked="true">Previous parent choice</button>
+            <label class="parent-checkbox" tabindex="0" role="menuitemcheckbox" aria-checked="false"><input type="checkbox">Parent checkbox</label>
+            <label class="parent-label-radio" tabindex="0" role="menuitemradio" aria-checked="false"><input type="radio" name="parent-choice">Parent radio</label>
+            <details class="nested">
+              <summary>Nested menu</summary>
+              <details-menu>
+                <button type="button" class="nested-selected" role="menuitemradio" aria-checked="true">Nested choice</button>
+                <button type="button" class="nested-other" role="menuitemradio" aria-checked="false">Other nested choice</button>
+                <label tabindex="0" role="menuitemcheckbox" aria-checked="true"><input type="checkbox" checked>Nested checkbox</label>
+                <label class="nested-mixed" tabindex="0" role="menuitemcheckbox" aria-checked="mixed"><input type="checkbox">Mixed checkbox</label>
+              </details-menu>
+            </details>
+          </details-menu>
+        </details>
+      `
+      container.querySelector('.nested-mixed input').indeterminate = true
+      document.body.append(container)
+    })
+
+    afterEach(function () {
+      document.body.innerHTML = ''
+    })
+
+    for (const tag of ['input', 'textarea', 'select', 'button']) {
+      for (const position of ['none', 'before', 'after']) {
+        it(`ignores a nested ${tag} autofocus target with parent autofocus=${position}`, function () {
+          const details = document.querySelector('details')
+          details.open = false
+          const menu = details.querySelector('details-menu')
+          const summary = details.querySelector('summary')
+          const nested = details.querySelector('.nested')
+          const nestedTarget = document.createElement(tag)
+          nestedTarget.setAttribute('autofocus', '')
+          nested.querySelector('details-menu').appendChild(nestedTarget)
+          let expected = details.querySelector('.parent-item')
+          if (position !== 'none') {
+            const target = document.createElement(tag)
+            target.setAttribute('autofocus', '')
+            if (position === 'before') {
+              menu.insertBefore(target, menu.firstChild)
+            } else {
+              menu.appendChild(target)
+            }
+            expected = target
+          }
+
+          summary.focus()
+          details.open = true
+          summary.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))
+          details.dispatchEvent(new CustomEvent('toggle'))
+
+          assert.equal(document.activeElement, expected)
+          assert.isFalse(nested.open, 'opening the parent does not open the submenu')
+        })
+      }
+
+      it(`focuses the nested ${tag} autofocus target when opening the submenu`, function () {
+        const details = document.querySelector('details')
+        const nested = details.querySelector('.nested')
+        const target = document.createElement(tag)
+        target.setAttribute('autofocus', '')
+        nested.querySelector('details-menu').appendChild(target)
+        nested.querySelector('summary').focus()
+
+        nested.open = true
+        nested.dispatchEvent(new CustomEvent('toggle'))
+
+        assert.equal(document.activeElement, target)
+        assert.isTrue(details.open, 'opening the submenu keeps its parent open')
+      })
+    }
+
+    for (const open of [false, true]) {
+      for (const hasParentLabel of [false, true]) {
+        for (const mode of ['text', 'nested text', 'html']) {
+          it(`isolates ${mode} labels with nested open=${open} and parent label=${hasParentLabel}`, function () {
+            const details = document.querySelector('details')
+            const parentLabel = details.querySelector('summary')
+            const nested = details.querySelector('.nested')
+            const nestedLabel = nested.querySelector('summary')
+            nestedLabel.setAttribute('data-menu-button', '')
+            if (hasParentLabel) parentLabel.setAttribute('data-menu-button', '')
+            nested.open = open
+            const item = details.querySelector('.parent-item')
+            if (mode === 'html') {
+              item.setAttribute('data-menu-button-contents', '')
+              const content = document.createElement('strong')
+              content.textContent = 'Updated'
+              item.textContent = ''
+              item.appendChild(content)
+            } else if (mode === 'nested text') {
+              const content = document.createElement('span')
+              content.setAttribute('data-menu-button-text', '')
+              content.textContent = 'Updated'
+              item.textContent = ''
+              item.appendChild(content)
+            } else {
+              item.setAttribute('data-menu-button-text', '')
+              item.textContent = 'Updated'
+            }
+
+            item.click()
+
+            assert.equal(nestedLabel.textContent, 'Nested menu', 'a parent selection leaves the nested label alone')
+            assert.equal(parentLabel.textContent, hasParentLabel ? 'Updated' : 'Parent menu')
+            if (hasParentLabel && mode === 'html') {
+              assert.equal(parentLabel.querySelector('strong').textContent, 'Updated')
+            }
+          })
+        }
+      }
+    }
+
+    it('updates the nested label without changing a parent label', function () {
+      const details = document.querySelector('details')
+      const parentLabel = details.querySelector('summary')
+      const nested = details.querySelector('.nested')
+      nested.open = true
+      const nestedLabel = nested.querySelector('summary')
+      parentLabel.setAttribute('data-menu-button', '')
+      nestedLabel.setAttribute('data-menu-button', '')
+      const item = nested.querySelector('.nested-other')
+      item.setAttribute('data-menu-button-text', '')
+      item.textContent = 'Updated'
+
+      item.click()
+
+      assert.equal(nestedLabel.textContent, 'Updated')
+      assert.equal(parentLabel.textContent, 'Parent menu')
+    })
+
+    for (const open of [false, true]) {
+      for (const selector of ['.parent-item', '.parent-radio', '.parent-checkbox input', '.parent-label-radio input']) {
+        it(`preserves checked state in ${
+          open ? 'an open' : 'a closed'
+        } submenu when selecting ${selector}`, function () {
+          const details = document.querySelector('details')
+          const nested = details.querySelector('.nested')
+          const menu = details.querySelector('details-menu')
+          const item = details.querySelector(selector)
+          let selections = 0
+          menu.addEventListener('details-menu-selected', () => selections++)
+          nested.open = open
+
+          item.click()
+
+          assert.equal(selections, 1, 'the parent selection is committed once')
+          assert.deepEqual(
+            [...nested.querySelectorAll('[aria-checked]')].map(el => el.getAttribute('aria-checked')),
+            ['true', 'false', 'true', 'mixed'],
+            'nested choices keep their checked state'
+          )
+          assert.isTrue(nested.querySelector('input[type="checkbox"]').checked)
+          assert.isTrue(nested.querySelector('.nested-mixed input').indeterminate)
+          assert.equal(
+            details.open,
+            selector === '.parent-checkbox input',
+            'only checkbox selections keep the menu open'
+          )
+          assert.equal(nested.open, open, 'the nested open state is unchanged')
+          if (selector !== '.parent-checkbox input') {
+            assert.equal(details.querySelector('.parent-previous').getAttribute('aria-checked'), 'false')
+          }
+          if (selector === '.parent-radio') {
+            assert.equal(item.getAttribute('aria-checked'), 'true')
+          }
+        })
+      }
+    }
+
+    it('updates a nested radio choice without changing the parent choices', function () {
+      const details = document.querySelector('details')
+      const nested = details.querySelector('.nested')
+      nested.open = true
+
+      nested.querySelector('.nested-other').click()
+
+      assert.equal(nested.querySelector('.nested-selected').getAttribute('aria-checked'), 'false')
+      assert.equal(nested.querySelector('.nested-other').getAttribute('aria-checked'), 'true')
+      assert.equal(details.querySelector('.parent-radio').getAttribute('aria-checked'), 'false')
+      assert.equal(details.querySelector('.parent-previous').getAttribute('aria-checked'), 'true')
+      assert.isTrue(details.open)
+      assert.isFalse(nested.open)
+    })
+
+    it('updates a nested checkbox without changing the parent choices', function () {
+      const details = document.querySelector('details')
+      const nested = details.querySelector('.nested')
+      nested.open = true
+      const input = nested.querySelector('input[type="checkbox"]')
+
+      input.click()
+
+      assert.isFalse(input.checked)
+      assert.equal(input.closest('label').getAttribute('aria-checked'), 'false')
+      assert.equal(details.querySelector('.parent-previous').getAttribute('aria-checked'), 'true')
+      assert.isTrue(details.open)
+      assert.isTrue(nested.open)
+    })
+  })
+
   describe('mutually exclusive menu items as labels', function () {
     beforeEach(function () {
       const container = document.createElement('div')

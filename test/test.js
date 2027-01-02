@@ -34,6 +34,23 @@ describe('details-menu element', function () {
       document.body.innerHTML = ''
     })
 
+    it('navigates and activates items inside a shadow root', function () {
+      const details = document.querySelector('details')
+      const host = document.createElement('div')
+      document.body.append(host)
+      const root = host.attachShadow({mode: 'open'})
+      root.append(details)
+      details.open = true
+      const [first, second] = details.querySelectorAll('[role="menuitem"]')
+      first.focus()
+      first.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}))
+      assert.strictEqual(root.activeElement, second)
+
+      second.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))
+      assert.isFalse(details.open)
+      assert.equal(details.querySelector('summary').textContent, 'Bender')
+    })
+
     it('has default attributes set', function () {
       const details = document.querySelector('details')
       const summary = details.querySelector('summary')

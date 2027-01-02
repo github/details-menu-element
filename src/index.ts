@@ -137,9 +137,14 @@ function autofocus(details: Element): boolean {
   }
 }
 
+function activeElement(details: Element): Element | null {
+  const root = details.getRootNode()
+  return root instanceof ShadowRoot ? root.activeElement : details.ownerDocument.activeElement
+}
+
 // Focus first item unless an item is already focused.
 function focusFirstItem(details: Element) {
-  const selected = document.activeElement
+  const selected = activeElement(details)
   if (selected && isMenuItem(selected) && details.contains(selected)) return
 
   const target = sibling(details, true)
@@ -150,7 +155,7 @@ function sibling(details: Element, next: boolean): HTMLElement | null {
   const options = Array.from(
     details.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([hidden]):not([disabled])')
   ).filter(option => option.closest('details') === details)
-  const selected = document.activeElement
+  const selected = activeElement(details)
   const index = selected instanceof HTMLElement ? options.indexOf(selected) : -1
   const found = next ? options[index + 1] : options[index - 1]
   const def = next ? options[0] : options[options.length - 1]
@@ -282,7 +287,7 @@ function keydown(details: Element, menu: DetailsMenuElement, event: Event) {
     case ' ':
     case 'Enter':
       {
-        const selected = document.activeElement
+        const selected = activeElement(details)
         if (selected instanceof HTMLElement && isMenuItem(selected) && selected.closest('details') === details) {
           event.preventDefault()
           event.stopPropagation()
